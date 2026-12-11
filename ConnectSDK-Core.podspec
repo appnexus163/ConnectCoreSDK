@@ -1,22 +1,22 @@
 Pod::Spec.new do |s|
   s.name         = 'ConnectSDK-Core'
-  s.version      = '1.1.0'
+  s.version      = '1.1.6'
   s.summary      = 'Connect SDK Core: core discovery and device control for TVs and streaming devices.'
 
   s.description  = <<-DESC
                     The Connect SDK Core contains all of the core classes required for basic operation of Connect SDK.
-                    It includes support for several protocols such as Apple TV, DIAL, DLNA, LG Netcast, LG webOS, LG Cast, and Roku.
-                    This repository is a standalone version of the original Connect-SDK-iOS core module, packaged for CocoaPods.
+                    It includes support for several protocols such as Apple TV, DIAL, DLNA, LG Netcast, LG webOS, and Roku,
+                    with optional LGCast screen mirroring support via ConnectSDK-Core/LGCast.
                    DESC
 
   s.homepage     = 'https://github.com/appnexus163/ConnectCoreSDK'
   s.license      = { :type => 'Apache 2.0', :file => 'LICENSE' }
   s.author       = { 'LG Electronics' => 'connectsdk@lge.com' }
 
-  s.source       = { :git => 'https://github.com/achao20242023/ConnectSDKCore.git',
+  s.source       = { :git => 'https://github.com/appnexus163/ConnectCoreSDK.git',
                      :tag => s.version.to_s }
 
-  s.ios.deployment_target = '9.0'
+  s.ios.deployment_target = '12.0'
 
   s.libraries    = 'z', 'icucore'
   s.requires_arc = true
@@ -49,7 +49,8 @@ Pod::Spec.new do |s|
                          'ConnectSDKTests/**/*',
                          'ConnectSDKAcceptanceTests/**/*',
                          'ConnectSDKIntegrationTests/**/*',
-                         'Frameworks/LGCast/**/*.h'
+                         'Services/Helpers/LGCast/**/*',
+                         'Frameworks/LGCast/**/*'
                        ]
 
     sp.public_header_files = [
@@ -57,7 +58,12 @@ Pod::Spec.new do |s|
       'Devices/**/*.h',
       'Discovery/**/*.h',
       'Helpers/**/*.h',
-      'Services/**/*.h',
+      'Services/*.h',
+      'Services/Capabilities/*.h',
+      'Services/Commands/*.h',
+      'Services/Config/*.h',
+      'Services/Helpers/*.h',
+      'Services/Sessions/*.h',
       'Frameworks/GCDWebServer/**/*.h',
       'Frameworks/SocketRocket/LGSRWebSocket.h',
       'Frameworks/xswi/XMLWriter.h'
@@ -65,19 +71,33 @@ Pod::Spec.new do |s|
 
     sp.private_header_files = [
       'Discovery/**/*_Private.h',
-      'Services/**/*_Private.h',
-      'Services/Helpers/**/*_Private.h'
+      'Services/*_Private.h',
+      'Services/Capabilities/*_Private.h',
+      'Services/Commands/*_Private.h',
+      'Services/Config/*_Private.h',
+      'Services/Helpers/*_Private.h',
+      'Services/Sessions/*_Private.h'
     ]
 
     sp.frameworks = [
       'Foundation',
+      'UIKit',
       'SystemConfiguration',
       'AVFoundation',
       'MediaPlayer',
       'CoreGraphics',
-      'CFNetwork'
+      'CFNetwork',
+      'ReplayKit'
     ]
 
+    sp.requires_arc = true
+    sp.dependency 'ConnectSDK-Core/no-arc'
+  end
+
+  s.subspec 'LGCast' do |sp|
+    sp.dependency 'ConnectSDK-Core/Core'
+    sp.source_files = 'Services/Helpers/LGCast/**/*.{h,m}'
+    sp.private_header_files = 'Services/Helpers/LGCast/**/*.h'
     sp.vendored_frameworks = [
       'Frameworks/LGCast/LGCast.xcframework',
       'Frameworks/LGCast/GStreamerForLGCast.xcframework'
@@ -86,15 +106,15 @@ Pod::Spec.new do |s|
       'Frameworks/LGCast/LGCast.xcframework',
       'Frameworks/LGCast/GStreamerForLGCast.xcframework'
     ]
-
-    sp.requires_arc = true
-    sp.dependency 'ConnectSDK-Core/no-arc'
+    sp.pod_target_xcconfig = {
+      'GCC_PREPROCESSOR_DEFINITIONS' => '$(inherited) CONNECTSDK_ENABLE_LGCAST=1'
+    }
   end
 
   s.subspec 'no-arc' do |sp|
     sp.source_files = non_arc_files
     sp.requires_arc = false
-    sp.compiler_flags = '-w'
+    # The legacy Reachability source includes an IPv6 header that Clang modules treat as private.
+    sp.compiler_flags = '-w -fno-modules'
   end
 end
-

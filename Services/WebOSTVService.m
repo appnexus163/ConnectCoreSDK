@@ -18,6 +18,7 @@
 //  limitations under the License.
 //
 
+#import <TargetConditionals.h>
 #import "WebOSTVService_Private.h"
 #import "ConnectError.h"
 #import "DiscoveryManager.h"
@@ -29,13 +30,23 @@
 #import "NSMutableDictionary+NilSafe.h"
 #import "NSObject+FeatureNotSupported_Private.h"
 #import "CTXMLReader.h"
+
+#if defined(CONNECTSDK_ENABLE_LGCAST) && CONNECTSDK_ENABLE_LGCAST && !TARGET_OS_SIMULATOR && __has_include("ScreenMirroringService.h") && __has_include("RemoteCameraService.h")
+#define CONNECTSDK_HAS_LGCAST 1
 #import "RemoteCameraService.h"
 #import "ScreenMirroringService.h"
+#else
+#define CONNECTSDK_HAS_LGCAST 0
+#endif
 
 #define kKeyboardEnter @"\x1b ENTER \x1b"
 #define kKeyboardDelete @"\x1b DELETE \x1b"
 
+#if CONNECTSDK_HAS_LGCAST
 @interface WebOSTVService () <UIAlertViewDelegate, WebOSTVServiceSocketClientDelegate, RemoteCameraServiceDelegate, ScreenMirroringServiceDelegate>
+#else
+@interface WebOSTVService () <UIAlertViewDelegate, WebOSTVServiceSocketClientDelegate>
+#endif
 {
     NSArray *_permissions;
 
@@ -243,6 +254,7 @@
             NSDictionary *locationXMLDic = [CTXMLReader dictionaryForXMLString:_serviceDescription.locationXML error:&locationXMLParseError];
 
             if (!locationXMLParseError) {
+#if CONNECTSDK_HAS_LGCAST
                 NSDictionary *deviceDic = [[locationXMLDic objectForKey:@"root"] objectForKey:@"device"];
                 NSString *appCastingFeature = [[deviceDic objectForKey:@"supportAppcastingFeatures"] objectForKey:@"text"];
 
@@ -259,6 +271,7 @@
                         capabilities = [capabilities arrayByAddingObject:kRemoteCameraControlRemoteCamera];
                     }
                 }
+#endif
             }
         }
     } else {
@@ -2375,6 +2388,8 @@
 
 #pragma mark - ScreenMirroringControl
 
+#if CONNECTSDK_HAS_LGCAST
+
 - (id<ScreenMirroringControl>)screenMirroringControl {
     [[ScreenMirroringService sharedInstance] setDelegate:self];
     return self;
@@ -2508,5 +2523,74 @@
         [_remoteCameraDelegate remoteCameraErrorDidOccur:error];
     }
 }
+
+#else
+
+@synthesize isSupportedVersion = _isSupportedVersion;
+@synthesize isRunning = _isRunning;
+
+- (id<ScreenMirroringControl>)screenMirroringControl {
+    return nil;
+}
+
+- (CapabilityPriorityLevel)screenMirroringControlPriority {
+    return CapabilityPriorityLevelNotSupported;
+}
+
+- (void)startScreenMirroringWithSettings:(nullable NSDictionary<NSString *, id> *)settings {
+    if (_screenMirroringDelegate != nil && [_screenMirroringDelegate respondsToSelector:@selector(screenMirroringErrorDidOccur:)]) {
+        [_screenMirroringDelegate screenMirroringErrorDidOccur:ScreenMirroringErrorGeneric];
+    }
+}
+
+- (void)startScreenMirroring {
+    [self startScreenMirroringWithSettings:nil];
+}
+
+- (void)pushSampleBuffer:(CMSampleBufferRef)sampleBuffer with:(RPSampleBufferType)sampleBufferType {
+}
+
+- (void)stopScreenMirroring {
+}
+
+- (void)setScreenMirroringDelegate:(__weak id<ScreenMirroringControlDelegate>)delegate {
+    _screenMirroringDelegate = delegate;
+}
+
+#pragma mark - RemoteCameraControl
+
+- (id<RemoteCameraControl>)remoteCameraControl {
+    return nil;
+}
+
+- (CapabilityPriorityLevel)remoteCameraControlPriority {
+    return CapabilityPriorityLevelNotSupported;
+}
+
+- (UIView *)startRemoteCameraWithSettings:(nullable NSDictionary<NSString *, id> *)settings {
+    if (_remoteCameraDelegate != nil && [_remoteCameraDelegate respondsToSelector:@selector(remoteCameraErrorDidOccur:)]) {
+        [_remoteCameraDelegate remoteCameraErrorDidOccur:RemoteCameraErrorGeneric];
+    }
+    return nil;
+}
+
+- (UIView *)startRemoteCamera {
+    return [self startRemoteCameraWithSettings:nil];
+}
+
+- (void)stopRemoteCamera {
+}
+
+- (void)setLensFacing:(int)lensFacing {
+}
+
+- (void)setMicMute:(BOOL)micMute {
+}
+
+- (void)setRemoteCameraDelegate:(__weak id<RemoteCameraControlDelegate>)delegate {
+    _remoteCameraDelegate = delegate;
+}
+
+#endif
 
 @end
