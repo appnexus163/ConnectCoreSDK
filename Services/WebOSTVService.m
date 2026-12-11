@@ -2534,7 +2534,7 @@
 }
 
 - (CapabilityPriorityLevel)screenMirroringControlPriority {
-    return CapabilityPriorityLevelNotSupported;
+    return CapabilityPriorityLevelVeryLow;
 }
 
 - (void)startScreenMirroringWithSettings:(nullable NSDictionary<NSString *, id> *)settings {
@@ -2564,7 +2564,7 @@
 }
 
 - (CapabilityPriorityLevel)remoteCameraControlPriority {
-    return CapabilityPriorityLevelNotSupported;
+    return CapabilityPriorityLevelVeryLow;
 }
 
 - (UIView *)startRemoteCameraWithSettings:(nullable NSDictionary<NSString *, id> *)settings {
